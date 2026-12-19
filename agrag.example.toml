@@ -1,0 +1,50 @@
+# AGRAG / Obsidian-RAG — Exemplo de Configuração
+# Copie este arquivo para `agrag.toml` e ajuste os caminhos locais.
+# ATENÇÃO: `agrag.toml` está no `.gitignore` para nunca vazar caminhos pessoais.
+
+[general]
+vault_path = "./path/to/your/obsidian-vault"
+data_dir = "./.agrag"
+# Perfis suportados: "english", "portuguese", "english_and_portuguese", "none"
+language_profile = "english_and_portuguese"
+ignored_dirs = [".obsidian", ".trash", ".git"]
+
+[privacy]
+# Safe Mode ativo por padrão: permite apenas endpoints loopback (localhost / 127.0.0.1 / ::1).
+allow_external_providers = false
+allowed_hosts = []
+
+[chunking]
+max_chars = 1500
+overlap_chars = 200
+preserve_code_blocks = true
+
+[retrieval]
+top_k_pool = 15
+top_k = 5
+lexical_weight = 0.45
+semantic_weight = 0.45
+graph_weight = 0.10
+graph_max_hops = 2
+min_score_threshold = 0.01
+
+[embedding]
+endpoint = "http://localhost:11434"
+model = "bge-m3:567m"
+timeout_secs = 60
+
+[query]
+endpoint = "http://localhost:11434"
+model = "qwen3.5:9b"
+prompt_template = "phi3-rpg-pt"
+prompts_file = "./prompts/query_prompt.json"
+blacklist_file = "./prompts/black_list.json"
+temperature = 0.0
+top_p = 0.9
+top_k = 40
+repeat_penalty = 1.1
+max_context_chars = 12000
+
+[audit]
+enabled = true
+log_path = "./.agrag/logs/audit.jsonl"
