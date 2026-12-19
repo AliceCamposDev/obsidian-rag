@@ -24,9 +24,9 @@ fn normalize_handles_empty_whitespace_unicode_and_punctuation() {
 
 #[test]
 fn tokenize_handles_whitespace_punctuation_and_multilingual_scripts() {
-    assert!(tokenize("").is_empty());
-    assert!(tokenize("   \n\t   ").is_empty());
-    assert!(tokenize(",.;!?").is_empty());
+    assert_eq!(tokenize(""), Vec::<String>::new());
+    assert_eq!(tokenize("   \n\t   "), Vec::<String>::new());
+    assert_eq!(tokenize(",.;!?"), Vec::<String>::new());
     assert_eq!(tokenize("Hello world"), strs(&["hello", "world"]));
     assert_eq!(tokenize("Hello, world!"), strs(&["hello", "world"]));
     assert_eq!(tokenize("  Hello   world  "), strs(&["hello", "world"]));
@@ -39,7 +39,7 @@ fn tokenize_handles_whitespace_punctuation_and_multilingual_scripts() {
 
 #[test]
 fn remove_stopwords_preserves_original_casing_and_handles_edge_cases() {
-    assert!(remove_stopwords(&[]).is_empty());
+    assert_eq!(remove_stopwords(&[]), Vec::<String>::new());
 
     let no_stops = strs(&["cat", "sat"]);
     assert_eq!(remove_stopwords(&no_stops), no_stops);
@@ -170,10 +170,10 @@ fn analyzer_handles_empty_punctuation_only_emojis_cyrillic_and_cjk_unicode() {
         StopwordProfile::EnglishAndPortuguese,
     ));
 
-    assert!(analyzer.analyze("").is_empty());
-    assert!(analyzer.analyze("   \t\r\n  ").is_empty());
-    assert!(analyzer.analyze("...,;!?()[]\"':").is_empty());
-    assert!(analyzer.tokenize("...").is_empty());
+    assert_eq!(analyzer.analyze(""), Vec::<String>::new());
+    assert_eq!(analyzer.analyze("   \t\r\n  "), Vec::<String>::new());
+    assert_eq!(analyzer.analyze("...,;!?()[]\"':"), Vec::<String>::new());
+    assert_eq!(analyzer.tokenize("..."), Vec::<String>::new());
 
     let multilingual = analyzer.analyze("🚀 Rust 日本語 Привет café!");
     assert_eq!(

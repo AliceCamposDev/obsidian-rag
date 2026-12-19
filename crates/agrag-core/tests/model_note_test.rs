@@ -20,9 +20,9 @@ fn note_from_raw_extracts_title_links_technical_keywords_and_portuguese_terms() 
     assert_eq!(note.title, "Capítulo 01");
     assert_eq!(note.rel_path, path);
     assert_eq!(note.raw_link_targets, vec!["Taverna", "factions/guild"]);
-    assert!(note.tags.is_empty());
-    assert!(note.wiki_links.is_empty());
-    assert!(note.back_links.is_empty());
+    assert_eq!(note.tags, Vec::<String>::new());
+    assert_eq!(note.wiki_links.len(), 0);
+    assert_eq!(note.back_links.len(), 0);
     assert_eq!(note.raw_note.size_bytes, content.len());
     assert_eq!(note.chunks.len(), 1);
 
@@ -44,8 +44,8 @@ fn note_from_raw_handles_empty_and_whitespace_only_content_without_chunks() {
             VaultPath::new("blank.md").unwrap(),
             StopwordProfile::EnglishAndPortuguese,
         );
-        assert!(note.chunks.is_empty());
-        assert!(note.raw_link_targets.is_empty());
+        assert_eq!(note.chunks.len(), 0);
+        assert_eq!(note.raw_link_targets, Vec::<String>::new());
     }
 }
 

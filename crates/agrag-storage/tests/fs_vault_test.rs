@@ -105,7 +105,7 @@ fn load_vault_discovers_nested_markdown_and_prunes_default_ignored_dirs() {
     let reader = FsVaultReader::new(temp.path());
     let outcome = reader.load_vault().unwrap();
 
-    assert!(outcome.warnings.is_empty());
+    assert_eq!(outcome.warnings.len(), 0);
     assert_eq!(outcome.note_map.len(), 3);
 
     let mut paths: Vec<&str> = outcome
@@ -168,5 +168,5 @@ fn load_vault_on_empty_directory_returns_empty_map_without_warnings() {
     let outcome = FsVaultReader::new(temp.path()).load_vault().unwrap();
 
     assert!(outcome.note_map.is_empty());
-    assert!(outcome.warnings.is_empty());
+    assert_eq!(outcome.warnings.len(), 0);
 }

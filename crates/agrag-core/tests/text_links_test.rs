@@ -50,9 +50,18 @@ fn extracts_relative_markdown_links_and_ignores_external_schemes() {
     assert_eq!(extract_wiki_links("[text](Page%20Name)"), vec!["Page Name"]);
     assert_eq!(extract_wiki_links("[text](Page%ZZ)"), vec!["Page%ZZ"]);
 
-    assert!(extract_wiki_links("[site](https://example.com)").is_empty());
-    assert!(extract_wiki_links("[site](http://localhost:11434)").is_empty());
-    assert!(extract_wiki_links("[file](ftp://files.local/doc.md)").is_empty());
+    assert_eq!(
+        extract_wiki_links("[site](https://example.com)"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        extract_wiki_links("[site](http://localhost:11434)"),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        extract_wiki_links("[file](ftp://files.local/doc.md)"),
+        Vec::<String>::new()
+    );
 }
 
 #[test]
@@ -69,7 +78,13 @@ Link quebrado: [[Unclosed
         vec!["Taverna do Dragão", "Taverna do Dragão", "./mapas/cidade",]
     );
 
-    assert!(extract_wiki_links("").is_empty());
-    assert!(extract_wiki_links("Plain text without any links.").is_empty());
-    assert!(extract_wiki_links("[[   ]] [lbl]() [[|alias]]").is_empty());
+    assert_eq!(extract_wiki_links(""), Vec::<String>::new());
+    assert_eq!(
+        extract_wiki_links("Plain text without any links."),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        extract_wiki_links("[[   ]] [lbl]() [[|alias]]"),
+        Vec::<String>::new()
+    );
 }

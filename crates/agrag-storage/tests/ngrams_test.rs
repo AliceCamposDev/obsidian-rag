@@ -96,7 +96,7 @@ fn search_falls_back_to_raw_tokens_when_query_contains_only_stopwords() {
     let hits = index
         .search(&SearchQuery::new("the and of", 5).unwrap())
         .unwrap();
-    assert!(hits.is_empty());
+    assert_eq!(hits, Vec::new());
 }
 
 #[test]
@@ -122,11 +122,11 @@ fn search_on_empty_index_and_long_multibyte_snippet_truncation_are_safe() {
     let empty = NgramLexicalIndex::from_note_map(&NoteMap::new());
     assert_eq!(empty.indexed_note_count(), 0);
     assert_eq!(empty.term_count(), 0);
-    assert!(
+    assert_eq!(
         empty
             .search(&SearchQuery::new("nonexistent", 5).unwrap())
-            .unwrap()
-            .is_empty()
+            .unwrap(),
+        Vec::new()
     );
 
     let mut map = NoteMap::new();

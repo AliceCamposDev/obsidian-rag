@@ -6,7 +6,7 @@ use agrag_llm::{LlmError, PrivacyPolicy};
 fn safe_mode_allows_all_standard_loopback_endpoints() {
     let policy = PrivacyPolicy::safe_mode();
     assert!(!policy.allow_external_providers);
-    assert!(policy.allowed_hosts.is_empty());
+    assert_eq!(policy.allowed_hosts, Vec::<String>::new());
 
     for local in [
         "http://localhost:11434",
