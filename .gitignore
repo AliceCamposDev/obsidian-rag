@@ -1,11 +1,23 @@
+# Dados locais e configuração pessoal
 data/
+.agrag/
+agrag.toml
 *.log
 .env
+
+# Python legado
 __pycache__/
 .mypy*
 transcribe.py
 
-# Added by cargo
-
+# Rust / Cargo / Coverage
 /target
+lcov.info
+*.profraw
+*.profdata
+
+# Obsidian local workspace state
+obsidian/.obsidian/
+
+# Misc
 */dont readme.md
