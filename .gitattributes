@@ -1,0 +1,16 @@
+# Enforce consistent LF line endings across Linux, macOS, and Windows checkouts
+# so `cargo fmt --all --check` (newline_style = "Unix") never fails on Windows runners.
+* text=auto eol=lf
+
+*.rs text eol=lf
+*.toml text eol=lf
+*.lock text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.ps1 text eol=lf
+
+# Windows batch scripts require CRLF
+*.cmd text eol=crlf
+*.bat text eol=crlf
