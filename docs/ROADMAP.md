@@ -11,7 +11,7 @@ Este roadmap organiza toda a refatoração e continuação do projeto em **passo
 | Fase | Foco | Status |
 | :--- | :--- | :---: |
 | **Fase 0** | Fundação, Workspace Modular, Linting, CI, Docs, Skills e Migração Base | ✅ Concluída |
-| **Fase 1** | Parser Obsidian Completo (Frontmatter, Tags, Embeds, Code-Block Awareness, Multilíngue) | ⬜ Próxima |
+| **Fase 1** | Parser Obsidian Completo (Frontmatter, Tags, Embeds, Code-Block Awareness, Multilíngue) | 🔄 Em andamento |
 | **Fase 2** | Grafo de Conhecimento (`VaultGraph`) & Chunking Hierárquico Markdown-Aware | ⬜ Pendente |
 | **Fase 3** | Persistência SQLite, Indexação Incremental (`SHA-256`) & Busca Léxica BM25 | ⬜ Pendente |
 | **Fase 4** | Cliente Ollama Embeddings (Safe Mode) & Armazenamento Vetorial Local | ⬜ Pendente |
@@ -47,7 +47,7 @@ Nenhum passo pode ser marcado como concluído (`[x]`) sem cumprir **todos** os i
 
 ## Fase 1 — Parser Obsidian Completo & Pré-processamento Multilíngue
 
-### Passo 1.1 — Pré-processamento Multilíngue (EN / PT / Preservação Técnica)
+### [x] Passo 1.1 — Pré-processamento Multilíngue (EN / PT / Preservação Técnica)
 - **Crate:** `agrag-core` (`text/normalize.rs`)
 - **Objetivo:** Suportar remoção de acentos opcional (diacritics folding), perfis de idioma (`English`, `Portuguese`, `EnglishAndPortuguese`, `None`), preservação configurável de identificadores técnicos (`snake_case`, `kebab-case`, números de versão `v2.0`, `c++`).
 - **Cenários de Teste TDD:**

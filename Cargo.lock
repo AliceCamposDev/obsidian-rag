@@ -22,6 +22,7 @@ dependencies = [
  "percent-encoding",
  "regex",
  "serde",
+ "serde_json",
  "thiserror",
  "uuid",
 ]

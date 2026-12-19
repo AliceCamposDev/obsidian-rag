@@ -5,6 +5,179 @@ use std::sync::LazyLock;
 
 use serde::{Deserialize, Serialize};
 
+/// Configuration for [`TextAnalyzer`] controlling stopword filtering,
+/// optional diacritics folding, and technical identifier preservation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextAnalyzerConfig {
+    /// Language profile used when filtering stopwords.
+    pub stopword_profile: StopwordProfile,
+    /// When `true`, folds Latin diacritics (e.g., `"ação"` -> `"acao"`).
+    pub fold_diacritics: bool,
+    /// When `true`, preserves technical identifiers such as `snake_case`, `kebab-case`,
+    /// `v2.0`, `rust_1.98`, `c++`, and `c#`.
+    pub preserve_technical_terms: bool,
+}
+
+impl Default for TextAnalyzerConfig {
+    fn default() -> Self {
+        Self::with_profile(StopwordProfile::default())
+    }
+}
+
+impl TextAnalyzerConfig {
+    /// Creates a configuration with the given [`StopwordProfile`] and default options.
+    #[must_use]
+    pub const fn with_profile(stopword_profile: StopwordProfile) -> Self {
+        Self {
+            stopword_profile,
+            fold_diacritics: false,
+            preserve_technical_terms: true,
+        }
+    }
+
+    /// Enables or disables Latin diacritics folding.
+    #[must_use]
+    pub const fn with_fold_diacritics(mut self, fold_diacritics: bool) -> Self {
+        self.fold_diacritics = fold_diacritics;
+        self
+    }
+
+    /// Enables or disables preservation of technical identifiers.
+    #[must_use]
+    pub const fn with_preserve_technical_terms(mut self, preserve_technical_terms: bool) -> Self {
+        self.preserve_technical_terms = preserve_technical_terms;
+        self
+    }
+}
+
+/// Punctuation stripped from token boundaries when technical term preservation is enabled.
+const SURROUNDING_PUNCTUATION: &[char] =
+    &[',', ';', '!', '?', '.', ':', '"', '\'', '(', ')', '[', ']'];
+
+/// Configurable, allocation-conscious multilingual text analyzer.
+///
+/// Reuses static stopword tables without per-call `HashSet` allocations.
+///
+/// # Examples
+///
+/// ```
+/// use agrag_core::{StopwordProfile, TextAnalyzer, TextAnalyzerConfig};
+///
+/// let analyzer = TextAnalyzer::new(
+///     TextAnalyzerConfig::with_profile(StopwordProfile::Portuguese)
+///         .with_fold_diacritics(true),
+/// );
+/// let tokens = analyzer.analyze("A ação do rust_1.98 não falha!");
+/// assert_eq!(tokens, vec!["acao", "rust_1.98", "falha"]);
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct TextAnalyzer {
+    config: TextAnalyzerConfig,
+}
+
+impl TextAnalyzer {
+    /// Creates a [`TextAnalyzer`] from the given [`TextAnalyzerConfig`].
+    #[must_use]
+    pub const fn new(config: TextAnalyzerConfig) -> Self {
+        Self { config }
+    }
+
+    /// Returns the active [`TextAnalyzerConfig`].
+    #[must_use]
+    pub const fn config(&self) -> &TextAnalyzerConfig {
+        &self.config
+    }
+
+    /// Normalizes `text` according to this analyzer's configuration.
+    #[must_use]
+    pub fn normalize(&self, text: &str) -> String {
+        if self.config.preserve_technical_terms {
+            self.tokenize(text).join(" ")
+        } else {
+            normalize_with_diacritics(text, self.config.fold_diacritics)
+        }
+    }
+
+    /// Tokenizes `text` without removing stopwords.
+    #[must_use]
+    pub fn tokenize(&self, text: &str) -> Vec<String> {
+        if !self.config.preserve_technical_terms {
+            return normalize_with_diacritics(text, self.config.fold_diacritics)
+                .split_whitespace()
+                .map(str::to_owned)
+                .collect();
+        }
+
+        text.split_whitespace()
+            .filter_map(|raw| {
+                let trimmed = raw.trim_matches(SURROUNDING_PUNCTUATION);
+                if trimmed.is_empty() {
+                    return None;
+                }
+                let normalized = lowercase_and_fold(trimmed, self.config.fold_diacritics);
+                let final_token = normalized.trim_matches(SURROUNDING_PUNCTUATION);
+                if final_token.is_empty() {
+                    None
+                } else {
+                    Some(final_token.to_owned())
+                }
+            })
+            .collect()
+    }
+
+    /// Normalizes, tokenizes, and filters stopwords from `text`.
+    #[must_use]
+    pub fn analyze(&self, text: &str) -> Vec<String> {
+        let tokens = self.tokenize(text);
+        if self.config.stopword_profile == StopwordProfile::None {
+            return tokens;
+        }
+        tokens
+            .into_iter()
+            .filter(|token| !is_stopword(token, self.config.stopword_profile))
+            .collect()
+    }
+}
+
+fn normalize_with_diacritics(text: &str, fold_diacritics: bool) -> String {
+    let lowered = lowercase_and_fold(text, fold_diacritics);
+    lowered
+        .chars()
+        .filter(|ch| !BASIC_PUNCTUATION.contains(ch))
+        .collect()
+}
+
+fn lowercase_and_fold(text: &str, fold_diacritics: bool) -> String {
+    let lowered = text.to_lowercase();
+    if !fold_diacritics {
+        return lowered;
+    }
+
+    lowered
+        .chars()
+        .filter(|ch| !is_combining_diacritic(*ch))
+        .map(fold_latin_char)
+        .collect()
+}
+
+const fn is_combining_diacritic(ch: char) -> bool {
+    matches!(ch, '\u{0300}'..='\u{036F}')
+}
+
+const fn fold_latin_char(ch: char) -> char {
+    match ch {
+        'á' | 'à' | 'â' | 'ã' | 'ä' | 'å' => 'a',
+        'ç' => 'c',
+        'é' | 'è' | 'ê' | 'ë' => 'e',
+        'í' | 'ì' | 'î' | 'ï' => 'i',
+        'ñ' => 'n',
+        'ó' | 'ò' | 'ô' | 'õ' | 'ö' | 'ø' => 'o',
+        'ú' | 'ù' | 'û' | 'ü' => 'u',
+        'ý' | 'ÿ' => 'y',
+        other => other,
+    }
+}
+
 /// Language profile controlling stopword removal during lexical indexing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -253,90 +426,5 @@ fn is_stopword(token: &str, profile: StopwordProfile) -> bool {
                 || PORTUGUESE_STOPWORDS.contains(lower.as_str())
         }
         StopwordProfile::None => false,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn to_strings(words: &[&str]) -> Vec<String> {
-        words.iter().map(|w| (*w).to_owned()).collect()
-    }
-
-    #[test]
-    fn normalize_empty_string_returns_empty() {
-        assert_eq!(normalize(""), "");
-    }
-
-    #[test]
-    fn normalize_converts_unicode_to_lowercase() {
-        assert_eq!(normalize("Hello ÆSOP Café"), "hello æsop café");
-    }
-
-    #[test]
-    fn normalize_removes_basic_punctuation() {
-        assert_eq!(normalize("Hello, world."), "hello world");
-        assert_eq!(normalize("a;b,c."), "abc");
-        assert_eq!(normalize("Hello,; ??world.!"), "hello world");
-    }
-
-    #[test]
-    fn tokenize_splits_simple_and_extra_whitespace_with_punctuation() {
-        assert_eq!(tokenize("Hello world"), to_strings(&["hello", "world"]));
-        assert_eq!(tokenize("Hello, world!"), to_strings(&["hello", "world"]));
-        assert_eq!(
-            tokenize("  Hello   world  "),
-            to_strings(&["hello", "world"])
-        );
-        assert_eq!(tokenize("Hello,; world."), to_strings(&["hello", "world"]));
-    }
-
-    #[test]
-    fn tokenize_preserves_non_ascii_characters() {
-        assert_eq!(tokenize("café"), to_strings(&["café"]));
-        assert_eq!(tokenize("Æsop"), to_strings(&["æsop"]));
-        assert_eq!(
-            tokenize("Ação e coração!"),
-            to_strings(&["ação", "e", "coração"])
-        );
-    }
-
-    #[test]
-    fn remove_stopwords_filters_english_case_insensitively() {
-        let tokens = to_strings(&["The", "Cat", "sat", "on", "the", "mat"]);
-        assert_eq!(
-            remove_stopwords(&tokens),
-            to_strings(&["Cat", "sat", "mat"])
-        );
-    }
-
-    #[test]
-    fn remove_stopwords_handles_empty_and_no_matches() {
-        assert!(remove_stopwords(&[]).is_empty());
-        let tokens = to_strings(&["cat", "sat"]);
-        assert_eq!(remove_stopwords(&tokens), tokens);
-    }
-
-    #[test]
-    fn remove_stopwords_with_portuguese_profile_filters_pt_words() {
-        let tokens = to_strings(&["O", "mago", "está", "na", "torre", "de", "marfim"]);
-        let filtered = remove_stopwords_with_profile(&tokens, StopwordProfile::Portuguese);
-        assert_eq!(filtered, to_strings(&["mago", "torre", "marfim"]));
-    }
-
-    #[test]
-    fn remove_stopwords_with_combined_profile_filters_both_languages() {
-        let tokens = to_strings(&["the", "dragão", "and", "para", "rust"]);
-        let filtered =
-            remove_stopwords_with_profile(&tokens, StopwordProfile::EnglishAndPortuguese);
-        assert_eq!(filtered, to_strings(&["dragão", "rust"]));
-    }
-
-    #[test]
-    fn remove_stopwords_with_none_profile_preserves_all_tokens() {
-        let tokens = to_strings(&["the", "de", "and"]);
-        let filtered = remove_stopwords_with_profile(&tokens, StopwordProfile::None);
-        assert_eq!(filtered, tokens);
     }
 }

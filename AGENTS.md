@@ -51,7 +51,10 @@ O workspace segue **Arquitetura Hexagonal (Ports & Adapters)**:
    - Multilíngue & Unicode (Português com acentos, Inglês, emojis, caracteres multibyte em fronteiras de slice).
    - Portabilidade de caminhos (Windows `\`, POSIX `/`, espaços e URL-encoding).
    - Propagação de erros (falhas de I/O, timeout, HTTP 5xx, política de privacidade) **sem panics**.
-5. **Isolamento:** use fakes/stubs em memória para as traits de `agrag-core::ports` em testes unitários; testes de I/O devem usar diretórios temporários isolados e nunca caminhos absolutos pessoais.
+5. **Testes em arquivos separados e extensivos:**
+   - Coloque as suítes de teste em arquivos dedicados dentro de `crates/<crate>/tests/<modulo>_test.rs` (mantendo os arquivos de produção em `src/` limpos e focados). Caso um helper interno privado exija teste white-box, use `#[cfg(test)] #[path = "..."]`.
+   - **Proibido escrever testes rasos:** cada arquivo de teste deve cobrir extensivamente variações reais, casos de borda, entradas malformadas, Unicode/multilíngue, caminhos Windows/POSIX, round-trip de serialização, determinismo e erros sem panic.
+6. **Isolamento:** use fakes/stubs em memória para as traits de `agrag-core::ports` em testes unitários; testes de I/O devem usar diretórios temporários isolados e nunca caminhos absolutos pessoais.
 
 ---
 

@@ -5,5 +5,6 @@ mod normalize;
 
 pub use links::extract_wiki_links;
 pub use normalize::{
-    StopwordProfile, normalize, remove_stopwords, remove_stopwords_with_profile, tokenize,
+    StopwordProfile, TextAnalyzer, TextAnalyzerConfig, normalize, remove_stopwords,
+    remove_stopwords_with_profile, tokenize,
 };

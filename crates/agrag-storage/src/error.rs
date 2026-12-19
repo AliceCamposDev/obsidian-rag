@@ -36,28 +36,3 @@ pub enum StorageError {
         source: std::io::Error,
     },
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn storage_error_formats_clear_diagnostic_messages() {
-        let missing = StorageError::VaultNotFound {
-            path: PathBuf::from("/tmp/missing"),
-        };
-        assert!(missing.to_string().contains("does not exist"));
-
-        let not_dir = StorageError::NotADirectory {
-            path: PathBuf::from("note.md"),
-        };
-        assert!(not_dir.to_string().contains("not a directory"));
-
-        let io_err = StorageError::Io {
-            path: PathBuf::from("index.db"),
-            source: std::io::Error::new(std::io::ErrorKind::PermissionDenied, "denied"),
-        };
-        assert!(io_err.to_string().contains("index.db"));
-        assert!(io_err.to_string().contains("denied"));
-    }
-}

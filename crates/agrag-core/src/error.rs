@@ -28,36 +28,3 @@ pub enum CoreError {
         reason: String,
     },
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn core_error_display_messages_include_actionable_context() {
-        let path_err = CoreError::InvalidVaultPath {
-            path: "../secret.md".to_owned(),
-            reason: "parent directory traversal is forbidden".to_owned(),
-        };
-        assert_eq!(
-            path_err.to_string(),
-            "invalid vault path '../secret.md': parent directory traversal is forbidden"
-        );
-
-        let hash_err = CoreError::InvalidContentHash {
-            hash: "abc".to_owned(),
-        };
-        assert_eq!(
-            hash_err.to_string(),
-            "invalid content hash 'abc': expected 64 lowercase hexadecimal characters"
-        );
-
-        let query_err = CoreError::InvalidSearchQuery {
-            reason: "top_k must be greater than zero".to_owned(),
-        };
-        assert_eq!(
-            query_err.to_string(),
-            "invalid search query: top_k must be greater than zero"
-        );
-    }
-}

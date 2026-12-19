@@ -15,6 +15,6 @@ pub use model::{
     SearchQuery, VaultPath,
 };
 pub use text::{
-    StopwordProfile, extract_wiki_links, normalize, remove_stopwords,
-    remove_stopwords_with_profile, tokenize,
+    StopwordProfile, TextAnalyzer, TextAnalyzerConfig, extract_wiki_links, normalize,
+    remove_stopwords, remove_stopwords_with_profile, tokenize,
 };

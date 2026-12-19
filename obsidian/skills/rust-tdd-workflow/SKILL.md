@@ -47,11 +47,28 @@ Ao criar testes para qualquer componente, cubra sistematicamente as categorias a
 | **Erros & Resiliência** | Diretório inexistente, permissão negada, timeout HTTP, 503 transitório, `PrivacyViolation` |
 | **Idempotência** | Reindexar o mesmo vault duas vezes produz `0 added / 0 updated`; migração SQLite repetida |
 
-## 4. Onde Colocar Cada Tipo de Teste
+## 4. Organização em Arquivos Separados (Obrigatório)
 
-- **Unitários (`#[cfg(test)] mod tests` no mesmo arquivo):** lógica pura, invariantes de tipos, parsing, algoritmos de grafo/score e comportamento interno.
-- **Integração (`crates/<crate>/tests/<area>_test.rs`):** contratos públicos entre módulos, leitura de vault temporário (`std::env::temp_dir()` com diretório único ou `tempfile`), SQLite e HTTP mockado.
+- **Nunca** polua os arquivos de produção em `src/` com blocos extensos de `#[cfg(test)]`.
+- Coloque cada suíte em seu próprio arquivo dedicado dentro de `crates/<crate>/tests/`:
+  - `crates/agrag-core/tests/text_normalize_test.rs`
+  - `crates/agrag-core/tests/text_links_test.rs`
+  - `crates/agrag-core/tests/model_ids_test.rs`
+  - `crates/agrag-core/tests/model_note_test.rs`
+  - `crates/agrag-core/tests/model_search_test.rs`
+  - (e assim por diante para cada módulo de `agrag-storage`, `agrag-llm` e `agrag-cli`).
+- Se algum detalhe estritamente privado precisar de teste white-box, aponte com `#[cfg(test)] #[path = "..."]` para um arquivo separado.
 - **Doctests (em comentários `///`):** exemplos curtos e compiláveis de uso das APIs públicas em `agrag-core`, `agrag-storage` e `agrag-llm`.
+
+## 5. Profundidade Obrigatória dos Testes (Zero Testes Pobres)
+
+Um arquivo de teste não pode ter apenas 3–5 testes superficiais. Para cada funcionalidade, cubra sistematicamente:
+1. **Casos nominais variados:** múltiplos formatos de entrada válidos (não apenas 1 exemplo).
+2. **Bordas e limites extremos:** string vazia `""`, apenas espaços/tabs/quebras de linha, 1 caractere, strings longas, `top_k == 1` vs `top_k > total`, limites exatos.
+3. **Multilíngue e Unicode real:** português completo (`á à â ã ç é ê í ó ô õ ú ü`), formas NFC vs NFD combinadas, maiúsculas/minúsculas (`ÆSOP`, `İ`, `ß`), emojis simples e compostos, CJK/cirílico.
+4. **Termos técnicos e sintaxe real:** `snake_case`, `kebab-case`, `v1.2.3-rc1`, `rust_1.98`, `c++`, `c#`, `f32`, `std::io::Error`, `[[Nota#Sub#Sub2|Alias]]`, embeds, caminhos Windows/POSIX.
+5. **Entradas malformadas e corrupção:** bytes UTF-8 inválidos, JSON truncado, URLs com `%ZZ` ou esquemas proibidos, YAML quebrado, links vazios `[[]]`.
+6. **Serialização, determinismo e invariantes:** round-trip `serde_json`, ordenação reproduzível em empates, idempotência e propagação de `Err(...)` sem `panic!`.
 
 ## 5. Regras para Test Doubles (Ports)
 

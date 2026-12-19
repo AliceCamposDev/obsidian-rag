@@ -41,24 +41,3 @@ pub enum LlmError {
         available: String,
     },
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn llm_error_display_messages_are_clear_and_specific() {
-        let violation = LlmError::PrivacyViolation {
-            endpoint: "https://api.example.com/v1".to_owned(),
-            host: "api.example.com".to_owned(),
-        };
-        assert!(violation.to_string().contains("Safe Mode"));
-        assert!(violation.to_string().contains("api.example.com"));
-
-        let missing = LlmError::PromptNotFound {
-            name: "unknown".to_owned(),
-            available: "general, phi3-rpg-pt".to_owned(),
-        };
-        assert!(missing.to_string().contains("general, phi3-rpg-pt"));
-    }
-}

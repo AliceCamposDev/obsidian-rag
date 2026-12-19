@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::model::{ChunkId, ContentHash, NoteId, VaultPath};
-use crate::text::{StopwordProfile, extract_wiki_links, remove_stopwords_with_profile, tokenize};
+use crate::text::{StopwordProfile, TextAnalyzer, TextAnalyzerConfig, extract_wiki_links};
 
 /// Raw, unparsed note payload read from a vault source.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,8 +117,8 @@ fn build_initial_chunks(content: &str, profile: StopwordProfile) -> HashMap<Chun
         return chunks;
     }
 
-    let tokens = tokenize(content);
-    let keywords = remove_stopwords_with_profile(&tokens, profile);
+    let analyzer = TextAnalyzer::new(TextAnalyzerConfig::with_profile(profile));
+    let keywords = analyzer.analyze(content);
     let chunk_id = ChunkId::new();
     let chunk = ContentChunk {
         chunk_id,
@@ -194,76 +194,5 @@ impl NoteMap {
 impl Default for NoteMap {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sample_hash() -> ContentHash {
-        ContentHash::parse(&"a".repeat(64)).unwrap()
-    }
-
-    #[test]
-    fn note_from_raw_extracts_title_links_and_keywords() {
-        let now = Utc::now();
-        let raw = RawNote::new(
-            "The hero visits [[Tavern#Bar|The Rusty Anchor]] and [Guild](factions/guild.md)."
-                .to_owned(),
-            sample_hash(),
-            now,
-            now,
-        );
-        let path = VaultPath::new("campaign/Chapter 01.md").unwrap();
-
-        let note = Note::from_raw(raw, path.clone(), StopwordProfile::English);
-
-        assert_eq!(note.title, "Chapter 01");
-        assert_eq!(note.rel_path, path);
-        assert_eq!(note.raw_link_targets, vec!["Tavern", "factions/guild"]);
-        assert!(note.tags.is_empty());
-        assert_eq!(note.chunks.len(), 1);
-
-        let chunk = note.chunks.values().next().unwrap();
-        assert!(chunk.keywords.contains(&"hero".to_owned()));
-        assert!(chunk.keywords.contains(&"visits".to_owned()));
-        assert!(!chunk.keywords.contains(&"the".to_owned()));
-    }
-
-    #[test]
-    fn note_from_raw_with_whitespace_only_content_creates_zero_chunks() {
-        let now = Utc::now();
-        let raw = RawNote::new("   \n\t  ".to_owned(), sample_hash(), now, now);
-        let path = VaultPath::new("empty.md").unwrap();
-
-        let note = Note::from_raw(raw, path, StopwordProfile::EnglishAndPortuguese);
-
-        assert!(note.chunks.is_empty());
-        assert!(note.raw_link_targets.is_empty());
-    }
-
-    #[test]
-    fn note_map_tracks_insertion_lookup_count_and_version() {
-        let now = Utc::now();
-        let mut map = NoteMap::default();
-        assert!(map.is_empty());
-        assert_eq!(map.version(), NoteMap::CURRENT_VERSION);
-
-        let raw = RawNote::new("Rust TDD guide".to_owned(), sample_hash(), now, now);
-        let note = Note::from_raw(
-            raw,
-            VaultPath::new("rust/tdd.md").unwrap(),
-            StopwordProfile::English,
-        );
-        let id = note.note_id;
-
-        assert!(map.add_note(note.clone()));
-        assert!(!map.add_note(note));
-        assert_eq!(map.len(), 1);
-        assert!(!map.is_empty());
-        assert_eq!(map.get(id).map(|n| n.title.as_str()), Some("tdd"));
-        assert_eq!(map.iter().count(), 1);
-        assert_eq!(map.values().count(), 1);
     }
 }

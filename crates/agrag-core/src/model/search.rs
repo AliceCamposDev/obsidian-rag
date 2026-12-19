@@ -93,37 +93,3 @@ pub struct SearchHit {
     /// Detailed breakdown across retrieval signals.
     pub breakdown: ScoreBreakdown,
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn search_query_trims_whitespace_and_preserves_top_k() {
-        let q = SearchQuery::new("  campanha rpg  ", 3).unwrap();
-        assert_eq!(q.text(), "campanha rpg");
-        assert_eq!(q.top_k(), 3);
-    }
-
-    #[test]
-    fn search_query_rejects_blank_text_and_zero_top_k() {
-        assert!(matches!(
-            SearchQuery::new("   ", 5),
-            Err(CoreError::InvalidSearchQuery { .. })
-        ));
-        assert!(matches!(
-            SearchQuery::new("valid query", 0),
-            Err(CoreError::InvalidSearchQuery { .. })
-        ));
-    }
-
-    #[test]
-    fn score_breakdown_defaults_to_zeroed_signals() {
-        let breakdown = ScoreBreakdown::default();
-        assert!((breakdown.lexical - 0.0).abs() < f64::EPSILON);
-        assert!((breakdown.semantic - 0.0).abs() < f64::EPSILON);
-        assert!((breakdown.graph - 0.0).abs() < f64::EPSILON);
-        assert!((breakdown.temporal - 0.0).abs() < f64::EPSILON);
-        assert!(breakdown.rerank.is_none());
-    }
-}

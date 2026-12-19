@@ -10,8 +10,8 @@ use std::collections::HashMap;
 
 use agrag_core::ports::LexicalIndex;
 use agrag_core::{
-    NoteId, NoteMap, ScoreBreakdown, SearchHit, SearchQuery, StopwordProfile, VaultPath,
-    remove_stopwords_with_profile, tokenize,
+    NoteId, NoteMap, ScoreBreakdown, SearchHit, SearchQuery, StopwordProfile, TextAnalyzer,
+    TextAnalyzerConfig, VaultPath,
 };
 
 use crate::error::StorageError;
@@ -101,9 +101,11 @@ impl LexicalIndex for NgramLexicalIndex {
     type Error = StorageError;
 
     fn search(&self, query: &SearchQuery) -> Result<Vec<SearchHit>, Self::Error> {
-        let raw_tokens = tokenize(query.text());
-        let filtered_tokens = remove_stopwords_with_profile(&raw_tokens, self.profile);
+        let analyzer = TextAnalyzer::new(TextAnalyzerConfig::with_profile(self.profile));
+        let filtered_tokens = analyzer.analyze(query.text());
+        let raw_tokens;
         let active_tokens = if filtered_tokens.is_empty() {
+            raw_tokens = analyzer.tokenize(query.text());
             &raw_tokens
         } else {
             &filtered_tokens
@@ -181,108 +183,5 @@ fn build_snippet(content: &str, max_chars: usize) -> String {
         format!("{preview}...")
     } else {
         preview
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::compute_content_hash;
-    use agrag_core::{Note, RawNote};
-    use chrono::Utc;
-
-    fn add_sample_note(map: &mut NoteMap, path: &str, content: &str, profile: StopwordProfile) {
-        let now = Utc::now();
-        let hash = compute_content_hash(content).unwrap();
-        let raw = RawNote::new(content.to_owned(), hash, now, now);
-        let note = Note::from_raw(raw, VaultPath::new(path).unwrap(), profile);
-        map.add_note(note);
-    }
-
-    #[test]
-    fn search_ranks_exact_phrase_match_above_partial_token_match() {
-        let profile = StopwordProfile::English;
-        let mut map = NoteMap::new();
-        add_sample_note(
-            &mut map,
-            "notes/bible.md",
-            "Why do you kick at my sacrifice and at my offering in the temple",
-            profile,
-        );
-        add_sample_note(
-            &mut map,
-            "notes/other.md",
-            "A random note mentioning sacrifice once without offering",
-            profile,
-        );
-
-        let index = NgramLexicalIndex::from_note_map_with_profile(&map, profile);
-        assert_eq!(index.indexed_note_count(), 2);
-        assert!(index.term_count() > 0);
-
-        let query = SearchQuery::new("kick at my sacrifice and offering", 2).unwrap();
-        let hits = index.search(&query).unwrap();
-
-        assert_eq!(hits.len(), 2);
-        assert_eq!(hits[0].rel_path.as_str(), "notes/bible.md");
-        assert!(hits[0].score > hits[1].score);
-        assert!((hits[0].breakdown.lexical - hits[0].score).abs() < f64::EPSILON);
-    }
-
-    #[test]
-    fn search_supports_single_word_queries_and_portuguese_unicode() {
-        let profile = StopwordProfile::EnglishAndPortuguese;
-        let mut map = NoteMap::new();
-        add_sample_note(
-            &mut map,
-            "rpg/dragao.md",
-            "O dragão ancião guarda a cidadela vulcânica.",
-            profile,
-        );
-        add_sample_note(
-            &mut map,
-            "rpg/taverna.md",
-            "A taverna fica na praça central.",
-            profile,
-        );
-
-        let index = NgramLexicalIndex::from_note_map(&map);
-        let query = SearchQuery::new("dragão", 5).unwrap();
-        let hits = index.search(&query).unwrap();
-
-        assert_eq!(hits.len(), 1);
-        assert_eq!(hits[0].title, "dragao");
-    }
-
-    #[test]
-    fn search_respects_top_k_and_breaks_ties_deterministically_by_path() {
-        let profile = StopwordProfile::English;
-        let mut map = NoteMap::new();
-        add_sample_note(&mut map, "z_note.md", "obsidian graph engine", profile);
-        add_sample_note(&mut map, "a_note.md", "obsidian graph engine", profile);
-        add_sample_note(&mut map, "m_note.md", "obsidian graph engine", profile);
-
-        let index = NgramLexicalIndex::from_note_map_with_profile(&map, profile);
-        let query = SearchQuery::new("obsidian graph", 2).unwrap();
-        let hits = index.search(&query).unwrap();
-
-        assert_eq!(hits.len(), 2);
-        assert_eq!(hits[0].rel_path.as_str(), "a_note.md");
-        assert_eq!(hits[1].rel_path.as_str(), "m_note.md");
-    }
-
-    #[test]
-    fn search_on_empty_index_or_unmatched_query_returns_empty_vec() {
-        let empty = NgramLexicalIndex::from_note_map(&NoteMap::new());
-        let query = SearchQuery::new("nonexistent term", 5).unwrap();
-        assert!(empty.search(&query).unwrap().is_empty());
-    }
-
-    #[test]
-    fn build_snippet_truncates_multibyte_unicode_cleanly_with_ellipsis() {
-        let long_pt = "ação ".repeat(80);
-        let snippet = build_snippet(&long_pt, 20);
-        assert!(snippet.ends_with("..."));
-        assert_eq!(snippet.chars().count(), 23);
     }
 }
