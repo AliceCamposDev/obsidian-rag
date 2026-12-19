@@ -68,7 +68,8 @@ fn clean_link_target(target: &str) -> String {
 }
 
 fn strip_md_extension(target: &str) -> &str {
-    if target.len() >= 3 && target[target.len() - 3..].eq_ignore_ascii_case(".md") {
+    let bytes = target.as_bytes();
+    if bytes.len() >= 3 && bytes[bytes.len() - 3..].eq_ignore_ascii_case(b".md") {
         &target[..target.len() - 3]
     } else {
         target

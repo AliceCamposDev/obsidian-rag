@@ -32,6 +32,9 @@ fn strips_md_extension_case_insensitively_and_decodes_percent_encoding() {
     assert_eq!(extract_wiki_links("[[Page.md]]"), vec!["Page"]);
     assert_eq!(extract_wiki_links("[[Page.MD]]"), vec!["Page"]);
     assert_eq!(extract_wiki_links("[[Page.Md]]"), vec!["Page"]);
+    assert_eq!(extract_wiki_links("[[Nota com í]]"), vec!["Nota com í"]);
+    assert_eq!(extract_wiki_links("[[Café]]"), vec!["Café"]);
+    assert_eq!(extract_wiki_links("[[Ação]]"), vec!["Ação"]);
     assert_eq!(extract_wiki_links("[[Page%20Name]]"), vec!["Page Name"]);
     assert_eq!(extract_wiki_links("[[A%C3%A7%C3%A3o.md]]"), vec!["Ação"]);
     assert_eq!(extract_wiki_links("[[Page%ZZ]]"), vec!["Page%ZZ"]);
